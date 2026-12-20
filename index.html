@@ -33,6 +33,8 @@ input,select{width:100%;margin-top:4px;padding:10px;border:1px solid var(--line)
 .add{width:100%;padding:12px;border:0;border-radius:8px;background:var(--acc);color:var(--onacc);font:inherit;font-weight:800;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .code{display:flex;gap:8px;margin-bottom:16px}.code input{margin:0}.code button{border:0;border-radius:8px;background:var(--acc);color:var(--onacc);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
+.yrbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.yrbar h2{margin:0}.yrbar button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;font-size:1.25rem;padding:2px 12px;cursor:pointer}
+.rs{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rs th,.rs td{padding:8px 6px;text-align:right;border-top:1px solid var(--line)}.rs th:first-child,.rs td:first-child{text-align:left}.rs th{color:var(--mut);font-weight:600;font-size:.875rem;border-top:0}.rs td.in{color:var(--in)}.rs td.out{color:var(--out)}.rs tfoot td{font-weight:800}.rs .empty{text-align:center;color:var(--mut)}
 .err{color:var(--out);min-height:1.2em;margin:6px 0 0;font-size:.875rem}
 .chart{display:flex;flex-direction:column;align-items:center;gap:12px}
 .pie{position:relative;width:min(240px,70vw);aspect-ratio:1}
@@ -87,6 +89,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </section>
 </div>
 <section class="card list">
+<div class="yrbar"><button type="button" id="yp" aria-label="Ano anterior">‹</button><h2>Resumo por mês · <span id="yr"></span></h2><button type="button" id="yn" aria-label="Próximo ano">›</button></div>
+<div style="overflow-x:auto"><table class="rs"><thead><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr></thead><tbody id="rows"></tbody><tfoot><tr id="yt"></tr></tfoot></table></div>
+</section>
+<section class="card list">
 <h2>Lançamentos</h2>
 <ul id="ul"></ul>
 <div class="foot"><button type="button" id="clr">Apagar tudo</button></div>
@@ -118,6 +124,17 @@ function render(){
  var sorted=tx.slice().reverse();
  $("ul").innerHTML=sorted.length?sorted.map(function(x){return'<li><div class="t">'+esc(x.reason||x.cat)+'<small>'+x.cat+' · '+x.date+'</small></div><span class="v '+x.type+'">'+(x.type==="out"?"−":"+")+fmt.format(x.amount)+'</span><button class="x" data-id="'+x.id+'" aria-label="Apagar">×</button></li>'}).join(""):'<li class="empty">Nenhum lançamento ainda.</li>';
  $("clr").textContent=confirmClr?"Confirmar: apagar tudo":"Apagar tudo";
+ sumRender();
+}
+var yr=new Date().getFullYear(),MES=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+function sumRender(){
+ var m=[],i;for(i=0;i<12;i++)m.push([0,0]);
+ tx.forEach(function(x){var p=(x.date||"").split("/");if(+p[2]===yr&&m[+p[1]-1])m[+p[1]-1][x.type==="in"?0:1]+=x.amount});
+ var tr=0,td=0,s="";
+ m.forEach(function(v,i){tr+=v[0];td+=v[1];if(v[0]||v[1])s+='<tr><td>'+MES[i]+'</td><td class="in">'+fmt.format(v[0])+'</td><td class="out">'+fmt.format(v[1])+'</td><td>'+fmt.format(v[0]-v[1])+'</td></tr>'});
+ if(!s)s='<tr><td colspan="4" class="empty">Sem lançamentos em '+yr+'.</td></tr>';
+ $("yr").textContent=yr;$("rows").innerHTML=s;
+ $("yt").innerHTML='<td>Ano</td><td class="in">'+fmt.format(tr)+'</td><td class="out">'+fmt.format(td)+'</td><td>'+fmt.format(tr-td)+'</td>';
 }
 function add(){
  var v=parseFloat($("amt").value.replace(/\s/g,"").replace(",","."));
@@ -129,6 +146,8 @@ function add(){
 $("tOut").onclick=function(){setType("out")};
 $("tIn").onclick=function(){setType("in")};
 $("add").onclick=add;
+$("yp").onclick=function(){yr--;sumRender()};
+$("yn").onclick=function(){yr++;sumRender()};
 $("amt").onkeydown=$("why").onkeydown=function(e){if(e.key==="Enter")add()};
 $("ul").onclick=function(e){var id=e.target.getAttribute&&e.target.getAttribute("data-id");if(id){if(dbc)dbc.doc(id).delete().catch(function(){});tx=tx.filter(function(x){return String(x.id)!==id});save();render()}};
 $("clr").onclick=function(){
